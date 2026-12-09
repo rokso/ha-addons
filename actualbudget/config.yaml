@@ -1,0 +1,25 @@
+name: Actual Budget
+version: 26.12.0-alpine
+slug: actualbudget
+description: Actual Budget server (official image) with data in /share/actualbudget and 200 MB sync limits
+url: https://github.com/rokso/ha-addons/tree/main/actualbudget
+arch:
+  - aarch64
+  - amd64
+init: false
+startup: application
+boot: auto
+image: ghcr.io/actualbudget/actual-server
+ports:
+  5006/tcp: 5006
+ports_description:
+  5006/tcp: Actual Budget web app and sync API
+webui: http://[HOST]:[PORT:5006]
+map:
+  - type: share
+    read_only: false
+environment:
+  ACTUAL_DATA_DIR: /share/actualbudget
+  ACTUAL_UPLOAD_FILE_SYNC_SIZE_LIMIT_MB: "200"
+  ACTUAL_UPLOAD_SYNC_ENCRYPTED_FILE_SYNC_SIZE_LIMIT_MB: "200"
+  ACTUAL_UPLOAD_FILE_SIZE_LIMIT_MB: "200"
