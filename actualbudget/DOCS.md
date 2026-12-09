@@ -23,29 +23,40 @@ The Actual web app needs `SharedArrayBuffer`, which browsers only enable on HTTP
 `localhost`. Plain HTTP from another device shows an error page instead of the app. The server
 reads `config.json` from its data directory, so no add-on option is needed:
 
-1. Create a certificate, for example a 10-year self-signed one on any machine with OpenSSL,
-   with the Home Assistant IP and hostname in the subject alternative names:
+1. Make a small private authority and a server certificate signed by it. Browsers such as
+   Firefox refuse an authority certificate used directly as the server certificate, so two
+   certificates are needed. On any machine with OpenSSL, with your Home Assistant IP and name:
 
    ```sh
+   # authority (install this one on phones and laptops)
    openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 3650 \
-     -keyout key.pem -out cert.pem -subj "/CN=Actual Budget" \
-     -addext "subjectAltName=IP:192.168.1.64,DNS:homeassistant.local"
+     -keyout ca-key.pem -out ca.pem -subj "/CN=Actual Budget CA" \
+     -addext "basicConstraints=critical,CA:TRUE" -addext "keyUsage=digitalSignature,keyCertSign"
+   # server certificate
+   openssl ecparam -name prime256v1 -genkey -noout -out server-key.pem
+   openssl req -new -key server-key.pem -subj "/CN=actual" -out server.csr
+   printf "basicConstraints=CA:FALSE\nkeyUsage=critical,digitalSignature\nextendedKeyUsage=serverAuth\nsubjectAltName=IP:192.168.1.64,DNS:homeassistant.local\n" > leaf.ext
+   openssl x509 -req -in server.csr -CA ca.pem -CAkey ca-key.pem -CAcreateserial -days 3650 -sha256 -extfile leaf.ext -out server-cert.pem
+   cat server-cert.pem ca.pem > server-fullchain.pem
    ```
 
-2. Copy both files to `/share/actualbudget/certs/` and write `/share/actualbudget/config.json`:
+2. Copy `server-key.pem` and `server-fullchain.pem` to `/share/actualbudget/certs/` and write
+   `/share/actualbudget/config.json`:
 
    ```json
    {
      "https": {
-       "key": "/share/actualbudget/certs/key.pem",
-       "cert": "/share/actualbudget/certs/cert.pem"
+       "key": "/share/actualbudget/certs/server-key.pem",
+       "cert": "/share/actualbudget/certs/server-fullchain.pem"
      }
    }
    ```
 
-3. Restart the add-on. Browsers warn once per device about the self-signed certificate;
-   proceed past it. Scripts using `@actual-app/api` trust it with
-   `NODE_EXTRA_CA_CERTS=/path/to/cert.pem`.
+3. Restart the add-on. Install `ca.pem` as a trusted authority on each device (Android: Settings,
+   Security, Encryption and credentials, Install a certificate, CA certificate; Firefox on Android
+   additionally needs "Use third party CA certificates" in its secret settings). Serving `ca.pem`
+   from the Home Assistant `www` folder makes the download easy. Scripts using `@actual-app/api`
+   trust it with `NODE_EXTRA_CA_CERTS=/path/to/ca.pem`.
 
 ## Updating
 
