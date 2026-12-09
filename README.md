@@ -10,4 +10,4 @@ Or in Home Assistant: Settings > Add-ons > Add-on store > (three dots) > Reposit
 ## Add-ons
 
 - **Actual Budget**: the official `actual-server` image, data kept in `/share/actualbudget`
-  (reachable from the SSH add-on and included in HA backups), sync upload limits raised to 200 MB.
+  (reachable from the SSH add-on and included in HA backups), sync upload limits raised to 200 MB. HTTPS via a `config.json` in the data folder, see the add-on docs.
